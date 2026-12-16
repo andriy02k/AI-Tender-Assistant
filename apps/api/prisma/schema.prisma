@@ -1,0 +1,70 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tender {
+  id          String   @id @default(uuid())
+
+  // Ідентифікатор тендера у зовнішньому джерелі
+  externalId  String
+  source      String   @default("prozorro")
+
+  title       String
+  description String?  @db.Text
+  buyerName   String?
+
+  amount      Decimal? @db.Decimal(14, 2)
+  currency    String?  @default("UAH")
+
+  status      String?
+  tenderUrl   String?
+
+  publishedAt DateTime?
+  deadlineAt  DateTime?
+
+  // Оригінальні дані від джерела
+  rawData     Json?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  relevanceScore Int?
+  recommendation String?
+  aiExplanation  String?  @db.Text
+  risks          Json?
+  requirements   Json?
+  analyzedAt     DateTime?
+
+  // Підтримка кількох джерел без конфлікту ID
+  @@unique([source, externalId])
+  @@index([publishedAt])
+  @@index([status])
+}
+
+model ProcessedTender {
+  id              String   @id @default(uuid())
+  externalId      String
+  source          String   @default("prozorro")
+
+  title           String
+  contentHash     String
+
+  relevanceScore  Int
+  recommendation  String
+  aiExplanation   String   @db.Text
+  risks           Json?
+  requirements    Json?
+
+  processedAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([source, externalId])
+  @@index([processedAt])
+}
