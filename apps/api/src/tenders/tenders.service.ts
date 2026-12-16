@@ -1,5 +1,4 @@
 
-import { createHash } from 'node:crypto';
 import {
     Injectable,
     InternalServerErrorException,
@@ -8,52 +7,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService as DatabaseService } from '../prisma/prisma.service.js';
 import { AiService } from './ai.service.js';
 import { CompanyProfileService } from './company-profile.service.js';
+import { calculateTenderHash } from './tender.utils.js';
+import type { ProzorroFeed, ProzorroTender } from './prozorro.types.js';
 
 const API_URL = process.env.PROZORRO_API_URL;
 const TENDERS_SYNC_LIMIT = 10;
-
-interface ProzorroTender {
-    id: string;
-    tenderID?: string;
-    title?: string;
-    description?: string;
-    procuringEntity?: {
-        name?: string;
-    };
-    value?: {
-        amount?: number;
-        currency?: string;
-    };
-    status?: string;
-    datePublished?: string;
-    tenderPeriod?: {
-        endDate?: string;
-    };
-    [key: string]: unknown;
-}
-
-interface ProzorroFeed {
-    data: Array<{
-        id: string;
-    }>;
-}
-
-function calculateTenderHash(tender: ProzorroTender): string {
-    const content = {
-        title: tender.title,
-        description: tender.description,
-        buyerName: tender.procuringEntity?.name,
-        amount: tender.value?.amount,
-        currency: tender.value?.currency,
-        status: tender.status,
-        publishedAt: tender.datePublished,
-        deadlineAt: tender.tenderPeriod?.endDate,
-    };
-
-    return createHash('sha256')
-        .update(JSON.stringify(content))
-        .digest('hex');
-}
 
 @Injectable()
 export class TendersService {
